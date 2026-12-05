@@ -103,16 +103,15 @@ static Image LoadImageSVG(const char *fileName, int width, int height)
             dataSize += 1;
         }
 
-        // Validate fileData as valid SVG string data
-        //<svg xmlns="http://www.w3.org/2000/svg" width="2500" height="2484" viewBox="0 0 192.756 191.488">
-        if ((fileData != NULL) &&
-            (fileData[0] == '<') &&
-            (fileData[1] == 's') &&
-            (fileData[2] == 'v') &&
-            (fileData[3] == 'g'))
-        {
-            struct NSVGimage *svgImage = nsvgParse(fileData, "px", 96.0f);
+        // Parse SVG data, nanosvg will skip XML declarations, comments and DOCTYPE for us
+        struct NSVGimage *svgImage = NULL;
+        if (fileData != NULL) svgImage = nsvgParse((char *)fileData, "px", 96.0f);
 
+        // Validate parsed data as valid SVG image (non-SVG data results in zero width/height)
+        if ((svgImage != NULL) && 
+            (svgImage->width > 0) && 
+            (svgImage->height > 0))
+        {
             // NOTE: If required width or height is 0, using default SVG internal value
             if (width == 0) width = svgImage->width;
             if (height == 0) height = svgImage->height;
@@ -143,10 +142,10 @@ static Image LoadImageSVG(const char *fileName, int width, int height)
             image.mipmaps = 1;
             image.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
 
-            nsvgDelete(svgImage);
             nsvgDeleteRasterizer(rast);
         }
 
+        if (svgImage != NULL) nsvgDelete(svgImage);
         UnloadFileData(fileData);
     }
 
