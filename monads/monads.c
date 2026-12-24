@@ -309,6 +309,7 @@ Vector2 DrawDualBeziers(Vector2 startV2 , Vector2 endV2 , Color colorCode , Colo
 #define SUBSCOPE functionDepth == selectedDepth + 1
 #define INSCOPE functionDepth == selectedDepth
 #define PRESCOPE functionDepth < selectedDepth
+#define CIRCLE_SIZE 5.0f
 
 //Renders all Monads and Link. Returns activated Monad, it's container, if any and the depth. MonadPtr must not be null.
 struct ActiveResult* RecursiveDraw(Monad* MonadPtr, unsigned int functionDepth, unsigned int selectedDepth)
@@ -334,7 +335,7 @@ struct ActiveResult* RecursiveDraw(Monad* MonadPtr, unsigned int functionDepth, 
                 float giantUpLerp = fmaxf(0.3f , fminf(350.0f , Vector2Distance(startV2 , GetMousePosition())) / 350.0f);
                 if (iterator->startMonad == iterator->endMonad)
                 {
-                    linkHit = CheckCollisionPointCircle(GetMousePosition(), Vector2Add(startV2, (Vector2) { 30.0f, 30.0f }), 30.0f);
+                    linkHit = CheckCollisionPointCircle(GetMousePosition(), Vector2Add(startV2, (Vector2) { SELF_LINK_REGION, SELF_LINK_REGION }), 30.0f);
                     DrawRectangleLinesEx((Rectangle){startV2.x, startV2.y, SELF_LINK_REGION, SELF_LINK_REGION} , 1.0f/giantUpLerp , (linkHit) ? RED : BLACK);
                 }
                 else
@@ -366,7 +367,7 @@ struct ActiveResult* RecursiveDraw(Monad* MonadPtr, unsigned int functionDepth, 
 
     //iterate through the objects with this object treated as a category.
     Monad* rootMonadPtr = MonadPtr->rootSubMonads;
-    float domainRadius = 5.0f;
+    float domainRadius = CIRCLE_SIZE;
     if (rootMonadPtr)
     {
         Monad* iterator = rootMonadPtr;
@@ -437,16 +438,19 @@ struct ActiveResult* RecursiveDraw(Monad* MonadPtr, unsigned int functionDepth, 
 
     if (INSCOPE)
     {
-        DrawPoly(MonadPtr->position, 3, 5.0f, 0, PURPLE);
+        DrawPoly(MonadPtr->position, 3, CIRCLE_SIZE, 0, PURPLE);
         DrawText(MonadPtr->name, (int)MonadPtr->position.x + 10, (int)MonadPtr->position.y + 10, 24, Fade(PURPLE, 0.5f));
     }
     else if (PRESCOPE)
     {
-        DrawCircleLinesV(MonadPtr->position, domainRadius , Fade(GRAY, (float)functionDepth / (float)selectedDepth));
+        Color preScopeColor = Fade(GRAY, (float)functionDepth / (float)selectedDepth);
+        DrawCircleLinesV(MonadPtr->position, domainRadius , preScopeColor);
+        DrawCircleV(MonadPtr->position, CIRCLE_SIZE , preScopeColor);
+        DrawLine(MonadPtr->position.x , MonadPtr->position.y - CIRCLE_SIZE , MonadPtr->position.x , MonadPtr->position.y - domainRadius , preScopeColor);
     }
     else if (SUBSCOPE)
     {
-        DrawCircleV(MonadPtr->position, 5.0f, BLUE);
+        DrawCircleV(MonadPtr->position, CIRCLE_SIZE , BLUE);
         DrawText(MonadPtr->name, (int)MonadPtr->position.x + 10, (int)MonadPtr->position.y + 10, 16, Fade(SKYBLUE, 0.5f));
     }
 
@@ -924,8 +928,8 @@ int main(void)
     //--------------------------------------------------------------------------------------
 
     // Testing
-    //--------------------------------------------------------------------------------------
-    MonadsExample(GodMonad);// Original example.
+    //--------------------------------------------------------------------------------------    
+    MonadsExample(GodMonad);
     //--------------------------------------------------------------------------------------
 
     // Main loop
